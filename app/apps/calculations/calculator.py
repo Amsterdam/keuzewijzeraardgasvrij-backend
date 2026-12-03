@@ -178,7 +178,9 @@ class RedenenScoreMessages:
     ELEKTRISCH_AVERAGE: Final[str] = (
         "Deze oplossing heeft een gemiddelde hoeveelheid stroom nodig."
     )
-    ELEKTRISCH_WORST: Final[str] = "Deze oplossing heeft veel extra stroom nodig."
+    ELEKTRISCH_WORST: Final[str] = (
+        "Deze oplossing heeft veel extra stroom nodig. Mogelijk moet de elektriciteitsaansluiting hiervoor worden verzwaard. Vanwege netcongestie is dit vaak niet mogelijk."
+    )
     ELEKTRISCH_GEEN: Final[str] = "Deze oplossing verbruikt bijna geen stroom."
 
     # Ruimte

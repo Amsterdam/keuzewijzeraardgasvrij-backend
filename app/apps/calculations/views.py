@@ -73,7 +73,7 @@ class GebruikersInvoerCreateView(viewsets.GenericViewSet):
         except Exception as exc:
             logger.error("Error fetching BAG info for BAG_ID %s: %s", bagId, exc)
             return Response(
-                {"detail": f"Error fetching BAG info"},
+                {"detail": "Error fetching BAG info"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
