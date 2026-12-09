@@ -336,12 +336,34 @@ def _apply(payload: str, *, user, expected_fingerprint: str | None) -> ImportDif
         for item in incoming:
             incoming_by_model.setdefault(type(item.object), []).append(item)
 
+        # Snapshots vooraf: na het verwijderen hieronder bestaan sommige
+        # records (of hun gerelateerde records) niet meer.
+        before_snapshots = {
+            model: {
+                pk: obj.audit_snapshot()
+                for pk, obj in model._default_manager.in_bulk().items()
+            }
+            for model in TRANSFER_MODELS
+        }
+
+        # Eerst verwijderen, dan aanmaken/wijzigen. Omgevingen hebben vaak
+        # dezelfde rij onder een ander ID; de nieuwe rij zou anders botsen met
+        # een unique constraint van de rij die nog verwijderd moet worden.
+        for model in reversed(TRANSFER_MODELS):
+            keep = {i.object.pk for i in incoming_by_model.get(model, [])}
+            for obj in model._default_manager.exclude(pk__in=keep):
+                create_audit_log(
+                    obj=obj,
+                    action=AuditLog.Action.DELETED,
+                    changes=format_snapshot(before_snapshots[model][obj.pk]),
+                    user=user,
+                )
+                obj.delete()
+
         for model in TRANSFER_MODELS:
-            existing = model._default_manager.in_bulk()
             for item in incoming_by_model.get(model, []):
                 obj = item.object
-                current = existing.get(obj.pk)
-                before = current.audit_snapshot() if current is not None else None
+                before = before_snapshots[model].get(obj.pk)
                 item.save()
                 saved = model._default_manager.get(pk=obj.pk)
                 after = saved.audit_snapshot()
@@ -359,17 +381,6 @@ def _apply(payload: str, *, user, expected_fingerprint: str | None) -> ImportDif
                         changes=format_changed_snapshot(before, after),
                         user=user,
                     )
-
-        for model in reversed(TRANSFER_MODELS):
-            keep = {i.object.pk for i in incoming_by_model.get(model, [])}
-            for obj in model._default_manager.exclude(pk__in=keep):
-                create_audit_log(
-                    obj=obj,
-                    action=AuditLog.Action.DELETED,
-                    changes=format_snapshot(obj.audit_snapshot()),
-                    user=user,
-                )
-                obj.delete()
 
         # Controleer uitgestelde FK-constraints nu, zodat fouten hier al optreden
         # (en netjes worden gemeld) in plaats van pas bij de commit.

@@ -107,6 +107,22 @@ class ExportImportTests(TransferTestCase):
         # Sequence is bijgewerkt: nieuwe records botsen niet met geïmporteerde IDs.
         Conversie.objects.create(naam="na_import", waarde=Decimal("2"))
 
+    def test_same_unique_value_under_other_pk(self):
+        # Doelomgeving heeft dezelfde rij, maar onder een ander ID.
+        payload = export_json()
+        source_pk = Conversie.objects.get(naam="kwh_naar_gj").pk
+        Conversie.objects.filter(pk=source_pk).delete()
+        other = Conversie.objects.create(naam="kwh_naar_gj", waarde=Decimal("1"))
+        self.assertNotEqual(other.pk, source_pk)
+
+        apply_import(payload)
+        conversie = Conversie.objects.get()
+        self.assertEqual(conversie.pk, source_pk)
+        self.assertEqual(conversie.waarde, Decimal("0.0036"))
+        self.assertTrue(
+            AuditLog.objects.filter(action=AuditLog.Action.DELETED).exists()
+        )
+
     def test_m2m_changes(self):
         payload = export_json()
         self.hoofd.subsystemen.clear()
