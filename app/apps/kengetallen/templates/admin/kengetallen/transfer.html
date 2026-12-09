@@ -109,7 +109,6 @@
           {% csrf_token %}
           <input type="hidden" name="action" value="apply">
           <input type="hidden" name="fingerprint" value="{{ diff.fingerprint }}">
-          <textarea name="payload" hidden>{{ payload }}</textarea>
           <button type="submit" class="button default">Wijzigingen doorvoeren</button>
         </form>
       {% endif %}

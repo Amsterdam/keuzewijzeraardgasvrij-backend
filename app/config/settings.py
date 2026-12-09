@@ -230,7 +230,9 @@ OIDC_OP_ISSUER = os.getenv(
     "https://sts.windows.net/72fca1b1-2c2e-4376-a445-294d80196804/",
 )
 
-OIDC_TRUSTED_AUDIENCES = f"api://{OIDC_RP_CLIENT_ID}"
+OIDC_TRUSTED_AUDIENCES = os.getenv(
+    "OIDC_TRUSTED_AUDIENCES", f"api://{OIDC_RP_CLIENT_ID}"
+)
 OIDC_RP_SIGN_ALGO = "RS256"
 OIDC_USE_PKCE = True
 OIDC_RP_SCOPES = f"openid email api://{OIDC_RP_CLIENT_ID}/user_impersonation"
