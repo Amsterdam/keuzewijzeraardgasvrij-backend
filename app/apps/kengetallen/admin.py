@@ -37,6 +37,8 @@ from .transfer import (
     parse,
 )
 
+TRANSFER_SESSION_KEY = "kengetallen_transfer_payload"
+
 ADMIN_FIELD_LABELS = {
     Subkengetal: {
         "investeringskosten": "Investeringskosten (€)",
@@ -304,17 +306,25 @@ class KengetallenTransferAdmin(admin.ModelAdmin):
                         raise TransferError("Kies een bestand om te importeren.")
                     payload = upload.read().decode("utf-8")
                     diff = build_diff(parse(payload))
+                    # Payload server-side bewaren: als hidden form field zou de
+                    # grote JSON bij "apply" door de WAF geblokkeerd worden.
+                    request.session[TRANSFER_SESSION_KEY] = payload
                     context.update(
                         diff=diff,
-                        payload=payload,
                         filename=upload.name,
                     )
                 elif action == "apply":
+                    payload = request.session.get(TRANSFER_SESSION_KEY)
+                    if not payload:
+                        raise TransferError(
+                            "Geen vergelijking gevonden. Upload het bestand opnieuw."
+                        )
                     diff = apply_import(
-                        request.POST.get("payload", ""),
+                        payload,
                         user=request.user,
                         expected_fingerprint=request.POST.get("fingerprint"),
                     )
+                    request.session.pop(TRANSFER_SESSION_KEY, None)
                     totals = diff.totals
                     self.message_user(
                         request,
